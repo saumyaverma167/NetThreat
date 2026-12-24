@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NetThreat</title>
+<title>NetThreat</title><link rel="icon" href="/static/logo.svg">
 <style>
 *{box-sizing:border-box;margin:0}
 body{background:#0b1120;color:#e2e8f0;font-family:'Segoe UI',system-ui,sans-serif;padding:28px;max-width:1100px;margin:auto}
@@ -19,10 +19,10 @@ th,td{padding:11px;border-bottom:1px solid #1e293b;white-space:nowrap}
 #mode{color:#94a3b8;font-size:14px}
 .High{color:#f87171}.Medium{color:#fbbf24}
 </style></head><body>
-<header><h1>🛡 NetThreat</h1><span id="mode"></span>
+<header><h1><img src="/static/logo.svg" alt="" width="34" style="vertical-align:middle"> NetThreat</h1><span id="mode"></span>
 <select id="iface" class="btn"><option value="">Default adapter</option></select>
 <button class="btn go" id="start">▶ Start capture</button><button class="btn halt" id="stop" disabled>■ Stop</button>
-<a class="btn" href="/export">Export CSV</a><button class="btn" id="clear">Clear alerts</button></header>
+<a class="btn" href="/export">Export CSV</a><button class="btn" id="clear">Clear alerts</button><form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">Log out</button></form></header>
 <div class="grid">
 <div class="card">Packets analysed<b id="packets">0</b></div>
 <div class="card">Total alerts<b id="total">0</b></div>
@@ -34,7 +34,9 @@ th,td{padding:11px;border-bottom:1px solid #1e293b;white-space:nowrap}
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 async function load() {
-  const d = await (await fetch('/api/data')).json();
+  const res = await fetch('/api/data');
+  if (res.status === 401) return location.assign('/login');
+  const d = await res.json();
   $('mode').textContent = d.status.mode + (d.status.error ? ': ' + d.status.error : '');
   for (const k of ['packets', 'total', 'high']) $(k).textContent = d[k];
   if (!busy) { $('start').disabled = d.running; $('stop').disabled = !d.running; $('iface').disabled = d.running; }

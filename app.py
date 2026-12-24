@@ -1,8 +1,10 @@
-import argparse, csv, io, os, secrets, threading, time
-from flask import Flask, Response, jsonify, render_template, request
+import argparse, csv, io, threading, time
+from flask import Flask, Response, jsonify, render_template, request, session
+import auth
 from detector import Detector
 
 app = Flask(__name__)
+auth.init(app)
 ids = Detector()
 status = {"mode": "Stopped", "error": ""}
 
@@ -36,14 +38,6 @@ def flusher():
     while True:
         time.sleep(2)
         ids.flush()
-
-@app.before_request
-def auth():
-    a = request.authorization
-    user, pw = os.getenv("IDS_USER", "admin"), os.getenv("IDS_PASSWORD", "admin123")
-    if not (a and secrets.compare_digest((a.username or "").encode(), user.encode())
-            and secrets.compare_digest((a.password or "").encode(), pw.encode())):
-        return Response("Login required", 401, {"WWW-Authenticate": 'Basic realm="SentinelIDS"'})
 
 sniffer = None
 capture_lock = threading.Lock()
@@ -88,7 +82,7 @@ def learn_baseline(path):
 
 @app.get("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", csrf=session["csrf"])
 
 @app.get("/api/interfaces")
 def interfaces():

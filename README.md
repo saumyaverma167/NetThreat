@@ -1,4 +1,4 @@
-# SentinelIDS - Network Intrusion Detection System
+# NetThreat - Network Intrusion Detection System
 Python, Flask, Scapy, SQLite. Detects port scans, SYN floods, ICMP floods and brute-force attempts.
 
 ## Run on Windows
@@ -8,7 +8,7 @@ Python, Flask, Scapy, SQLite. Detects port scans, SYN floods, ICMP floods and br
     python app.py --pcap traffic.pcap                        # analyse a capture
     python app.py --baseline normal.pcap                     # dashboard with anomaly detection
     python app.py                                            # dashboard, rules only
-Open http://127.0.0.1:5000 (login admin / admin123; change with IDS_USER, IDS_PASSWORD).
+Open http://127.0.0.1:5000 (create an account with Sign up).
 Live capture needs Npcap and an Administrator terminal. Press Start capture on the dashboard. Without --baseline, only the rules run.
 
 ## Tests

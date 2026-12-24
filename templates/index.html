@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NetThreat</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#0b1120;color:#e2e8f0;font-family:'Segoe UI',system-ui,sans-serif;padding:28px;max-width:1100px;margin:auto}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+h1{margin-right:auto;color:#38bdf8}
+.btn{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:8px 14px;cursor:pointer;text-decoration:none;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:16px}
+.card{background:#131c31;border:1px solid #1e293b;border-radius:14px;padding:20px}
+.card b{display:block;font-size:2rem;margin-top:6px}
+.row{display:grid;grid-template-columns:110px 1fr 40px;gap:10px;align-items:center;margin-top:10px}
+.bar{height:10px;border-radius:6px;background:linear-gradient(90deg,#38bdf8,#818cf8)}
+.scroll{overflow-x:auto;margin-top:16px}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:11px;border-bottom:1px solid #1e293b;white-space:nowrap}
+.go{background:#15803d}.halt{background:#b91c1c}.btn:disabled{opacity:.4;cursor:default}
+#mode{color:#94a3b8;font-size:14px}
+.High{color:#f87171}.Medium{color:#fbbf24}
+</style></head><body>
+<header><h1>🛡 NetThreat</h1><span id="mode"></span>
+<select id="iface" class="btn"><option value="">Default adapter</option></select>
+<button class="btn go" id="start">▶ Start capture</button><button class="btn halt" id="stop" disabled>■ Stop</button>
+<a class="btn" href="/export">Export CSV</a><button class="btn" id="clear">Clear alerts</button></header>
+<div class="grid">
+<div class="card">Packets analysed<b id="packets">0</b></div>
+<div class="card">Total alerts<b id="total">0</b></div>
+<div class="card">High severity<b id="high" class="High">0</b></div>
+</div>
+<div class="card">Attacks by type<div id="types"></div></div>
+<div class="card scroll"><table><thead><tr><th>Time</th><th>Type</th><th>Severity</th><th>Source IP</th><th>Detail</th></tr></thead><tbody id="rows"></tbody></table></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = v => String(v).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+async function load() {
+  const d = await (await fetch('/api/data')).json();
+  $('mode').textContent = d.status.mode + (d.status.error ? ': ' + d.status.error : '');
+  for (const k of ['packets', 'total', 'high']) $(k).textContent = d[k];
+  if (!busy) { $('start').disabled = d.running; $('stop').disabled = !d.running; $('iface').disabled = d.running; }
+  const max = Math.max(1, ...d.types.map(t => t[1]));
+  $('types').innerHTML = d.types.map(([n, c]) => `<div class="row"><span>${esc(n)}</span><div class="bar" style="width:${c / max * 100}%"></div><span>${c}</span></div>`).join('') || '<div class="row">None yet</div>';
+  $('rows').innerHTML = d.alerts.map(a => `<tr>${a.map((v, i) => `<td class="${i === 2 ? esc(v) : ''}">${esc(v)}</td>`).join('')}</tr>`).join('');
+}
+let busy = false;
+async function control(action) {
+  busy = true; $('start').disabled = $('stop').disabled = true;
+  try {
+    await fetch('/api/capture/' + action, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({iface: $('iface').value})});
+  } finally { busy = false; load(); }
+}
+$('start').onclick = () => control('start');
+$('stop').onclick = () => control('stop');
+fetch('/api/interfaces').then(r => r.json()).then(list => list.forEach(n => $('iface').add(new Option(n, n))));
+$('clear').onclick = async () => {
+  if (!confirm('Clear all alerts?')) return;
+  await fetch('/api/clear', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+  load();
+};
+load(); setInterval(load, 2000);
+</script></body></html>
